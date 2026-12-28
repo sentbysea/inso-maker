@@ -26,6 +26,22 @@ interface Props {
   onExit: () => void
 }
 
+/** 확대했거나 폰에서 편집할 때 커서가 화면 밖으로 나가지 않게 한다. */
+export function revealCaret() {
+  const s = getSelection()
+  if (!s?.rangeCount || !s.focusNode) return
+  const el = s.focusNode instanceof Element ? s.focusNode : s.focusNode.parentElement
+  const box = el?.closest('.ProseMirror') && el.closest('.scroll')
+  if (!box) return
+  const range = document.createRange()
+  range.setStart(s.focusNode, s.focusOffset)
+  let r = range.getBoundingClientRect()
+  if (!r.height) r = el!.getBoundingClientRect()
+  const b = box.getBoundingClientRect(), m = 14
+  if (r.bottom > b.bottom - m) box.scrollTop += r.bottom - b.bottom + m
+  else if (r.top < b.top + m) box.scrollTop -= b.top + m - r.top
+}
+
 /** 결과물의 대사 영역 위에 그대로 얹히는 편집기. 작업마다 새로 마운트한다(key). */
 export function InkEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null)
@@ -63,7 +79,7 @@ export function InkEditor(props: Props) {
         return true
       },
       handleDOMEvents: { focus: () => { cb.current.onFocus(); return false } },
-      handleScrollToSelection: () => false,
+      handleScrollToSelection: () => { revealCaret(); return true },
       dispatchTransaction(tr) {
         view.updateState(view.state.apply(tr))
         if (tr.docChanged) cb.current.onChange(view.state.doc.toJSON() as DocJSON)

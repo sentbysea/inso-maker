@@ -1,6 +1,7 @@
 import { DOMSerializer, type Node } from 'prosemirror-model'
 import { ensureFonts } from '../fonts.ts'
 import { baseCss, parseDoc, schema } from '../text/schema.ts'
+import { clamp } from '../model.ts'
 import type { DocJSON, Layout, PhotoEdit, Project, TextAttrs } from '../types.ts'
 
 interface Glyph { ch: string; x: number; y: number; font: string; color: string }
@@ -19,8 +20,14 @@ export function photoHeight(p: Pick<Project, 'photo' | 'photoW' | 'photoH' | 'ed
   if (!p.photo || !p.photoW) return 0
   return p.edit.fit === 'original' ? originalHeight(p) : p.edit.frameH
 }
-export const originalHeight = (p: { photoW: number; photoH: number; layout: Layout }) =>
-  Math.max(1, Math.round((p.layout.width * p.photoH) / (p.photoW || 1)))
+/** 잘라 낸 뒤의 사진 크기 */
+export const cropSize = (p: Pick<Project, 'photoW' | 'photoH' | 'edit'>) => ({
+  w: Math.max(1, p.photoW * p.edit.cropW), h: Math.max(1, p.photoH * p.edit.cropH),
+})
+export function originalHeight(p: { photoW: number; photoH: number; edit: PhotoEdit; layout: Layout }) {
+  const c = cropSize(p)
+  return clamp(Math.round((p.layout.width * c.h) / c.w), 1, 4000)
+}
 
 /** 사진을 칸 안에 놓을 위치. 어떤 값이어도 빈틈이 생기지 않는다. */
 export function photoRect(iw: number, ih: number, W: number, H: number, e: PhotoEdit) {

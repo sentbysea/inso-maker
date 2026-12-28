@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { fontDef, fontList, fontStack, isInstalled } from '../fonts.ts'
 import { PALETTE } from '../model.ts'
 import type { Which } from '../Stage.tsx'
-import { applyStyle, currentStyle, plainSlice, selectUnit, targetOf, type StylePatch } from '../text/schema.ts'
+import { applyStyle, currentStyle, plainSlice, targetOf, type StylePatch } from '../text/schema.ts'
 import type { Align, Project } from '../types.ts'
 import { Check, HexInput, Section, Seg, Slider } from '../ui.tsx'
 
@@ -37,7 +37,6 @@ export function TextPanel(p: Props) {
   const target = targetOf(view.state, p.editing)
   const st = currentStyle(view.state, target)
   const apply = (patch: StylePatch) => view.dispatch(applyStyle(view.state, patch, target))
-  const unit = (u: 'word' | 'sentence' | 'line' | 'all') => { view.focus(); view.dispatch(selectUnit(view.state, u)) }
   const def = fontDef(st.font)
 
   const L = project.layout
@@ -78,21 +77,15 @@ export function TextPanel(p: Props) {
         </Section>
       )}
 
-      <Section title="적용 범위" side={
+      <Section title="글자 모양" side={
         <span className="side">
           <button aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" disabled={!undoDepth(view.state)} onClick={() => undo(view.state, view.dispatch)}>↶</button>
           <button aria-label="다시 실행" title="다시 실행 (Ctrl+Y)" disabled={!redoDepth(view.state)} onClick={() => redo(view.state, view.dispatch)}>↷</button>
         </span>
       }>
         <p className="target" data-testid="target">
-          {target === 'selection' ? '고른 글자에 적용' : target === 'line' ? '커서가 있는 줄에 적용' : '전체에 적용'}
+          {target === 'selection' ? '고른 글자에 적용됩니다.' : target === 'line' ? '커서가 있는 줄에 적용됩니다.' : '전체에 적용됩니다. 일부만 바꾸려면 글자를 끌어서 고르세요.'}
         </p>
-        <div className="btns">
-          <button onClick={() => unit('word')}>단어</button>
-          <button onClick={() => unit('sentence')}>문장</button>
-          <button onClick={() => unit('line')}>줄</button>
-          <button onClick={() => unit('all')}>전체</button>
-        </div>
       </Section>
 
       <Section title="색">

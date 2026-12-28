@@ -1,6 +1,5 @@
 import { Fragment, Mark, Node, Schema, Slice } from 'prosemirror-model'
 import type { EditorState, Transaction } from 'prosemirror-state'
-import { TextSelection } from 'prosemirror-state'
 import { fontStack } from '../fonts.ts'
 import { TEXT_DEFAULT, clamp } from '../model.ts'
 import type { Align, DocJSON, TextAttrs } from '../types.ts'
@@ -127,22 +126,4 @@ export function currentStyle(state: EditorState, target: Target): TextAttrs {
   const own = Object.fromEntries(Object.entries(ink.isInSet(marks)?.attrs ?? {}).filter(([, v]) => v != null))
   const p = $from.parent.attrs as { align: Align | null; lineHeight: number | null }
   return { ...base, ...own, align: p.align ?? base.align, lineHeight: p.lineHeight ?? base.lineHeight }
-}
-
-/** 커서 주변의 단어·문장·줄 또는 전체를 고른다. */
-export function selectUnit(state: EditorState, unit: 'word' | 'sentence' | 'line' | 'all'): Transaction {
-  const { $from } = state.selection
-  const start = $from.start()
-  const text = $from.parent.textContent
-  const at = $from.parentOffset
-  let a = 0, b = text.length
-  if (unit === 'all') return state.tr.setSelection(TextSelection.create(state.doc, 1, state.doc.content.size - 1))
-  if (unit !== 'line') {
-    const re = unit === 'word' ? /\S+/g : /[^.!?…~]+[.!?…~"'”’^]*\s*|[.!?…~"'”’^]+\s*/g
-    for (const m of text.matchAll(re)) {
-      if (m.index <= at && at <= m.index + m[0].length) { a = m.index; b = m.index + m[0].trimEnd().length }
-      if (at < m.index + m[0].length) break
-    }
-  }
-  return state.tr.setSelection(TextSelection.create(state.doc, start + a, start + b))
 }

@@ -70,8 +70,9 @@ async function photoLayer(p: Project, h: number): Promise<ImageData | null> {
   c.width = W; c.height = h
   const x = c.getContext('2d', { willReadFrequently: true })!
   x.imageSmoothingQuality = 'high'
-  const r = photoRect(src.width, src.height, W, h, p.edit)
-  x.drawImage(src, r.x, r.y, r.w, r.h)
+  const e = p.edit, sw = Math.max(1, src.width * e.cropW), sh = Math.max(1, src.height * e.cropH)
+  const r = photoRect(sw, sh, W, h, e)
+  x.drawImage(src, src.width * e.cropX, src.height * e.cropY, sw, sh, r.x, r.y, r.w, r.h)
   return x.getImageData(0, 0, W, h)
 }
 

@@ -13,6 +13,11 @@ export interface TextAttrs {
 export type DocJSON = { type: 'doc'; attrs: TextAttrs; content: unknown[] }
 
 export interface PhotoEdit {
+  /** 잘라 쓸 부분. 원본에 대한 비율(0~1) */
+  cropX: number
+  cropY: number
+  cropW: number
+  cropH: number
   fit: 'original' | 'crop' | 'stretch'
   frameH: number
   zoom: number

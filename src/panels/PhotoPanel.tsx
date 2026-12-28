@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { PHOTO_DEFAULT } from '../model.ts'
 import { originalHeight, photoHeight } from '../render/layout.ts'
 import type { PhotoEdit, Project } from '../types.ts'
@@ -12,7 +13,7 @@ export function PhotoFrame({ project, onEdit }: Props) {
   const squash = (k: number) => onEdit({ fit: 'stretch', frameH: Math.round(natural * k) })
   return (
     <>
-      <Seg label="사진 맞춤" value={e.fit} onChange={setFit} options={[['original', '원본 비율'], ['crop', '자르기'], ['stretch', '찌그러뜨리기']]} />
+      <Seg label="사진 맞춤" value={e.fit} onChange={setFit} options={[['original', '원본 비율'], ['crop', '칸 채우기'], ['stretch', '찌그러뜨리기']]} />
       {e.fit !== 'original' && <Slider label="사진 높이" value={e.frameH} min={20} max={Math.max(1200, e.frameH)} reset={natural} onChange={(frameH) => onEdit({ frameH })} />}
       {e.fit === 'crop' && (
         <>
@@ -33,7 +34,27 @@ export function PhotoFrame({ project, onEdit }: Props) {
   )
 }
 
-export function PhotoPanel(p: Props & { onPick: () => void; onRemove: () => void }) {
+function UrlInput({ onUrl }: { onUrl: (s: string) => Promise<boolean> }) {
+  const [t, setT] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <>
+      <form className="url" onSubmit={async (e) => {
+        e.preventDefault()
+        if (!t.trim() || busy) return
+        setBusy(true)
+        if (await onUrl(t)) setT('')
+        setBusy(false)
+      }}>
+        <input type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="이미지 주소" placeholder="이미지 주소" value={t} onChange={(e) => setT(e.target.value)} />
+        <button disabled={busy}>{busy ? '받는 중' : '넣기'}</button>
+      </form>
+      <p className="note">그 사이트가 직접 받기를 막아 두었으면 이미지 주소만 중계 서비스(wsrv.nl)로 보내 받아옵니다.</p>
+    </>
+  )
+}
+
+export function PhotoPanel(p: Props & { onPick: () => void; onRemove: () => void; onUrl: (s: string) => Promise<boolean>; onCrop: () => void }) {
   const e = p.project.edit
   const S = (k: keyof PhotoEdit, label: string, min: number, max: number) => (
     <Slider label={label} value={e[k] as number} min={min} max={max} reset={PHOTO_DEFAULT[k] as number} onChange={(v) => p.onEdit({ [k]: v })} />
@@ -42,17 +63,20 @@ export function PhotoPanel(p: Props & { onPick: () => void; onRemove: () => void
     return (
       <Section title="사진">
         <div className="btns"><button className="main" onClick={p.onPick}>사진 고르기</button></div>
-        <p className="note">창 아무 곳에나 끌어다 놓거나 Ctrl+V로 붙여넣어도 됩니다. 사진은 이 브라우저 밖으로 나가지 않습니다.</p>
+        <UrlInput onUrl={p.onUrl} />
+        <p className="note">창 아무 곳에나 끌어다 놓거나 Ctrl+V로 붙여넣어도 됩니다. 내 사진은 이 브라우저 밖으로 나가지 않습니다.</p>
       </Section>
     )
   return (
     <>
       <Section title="사진">
         <div className="btns">
+          <button className="main" onClick={p.onCrop}>자르기</button>
           <button onClick={p.onPick}>사진 바꾸기</button>
           <button onClick={p.onRemove}>사진 빼기</button>
           <button onClick={() => p.onEdit(PHOTO_DEFAULT)}>원본 상태로</button>
         </div>
+        <UrlInput onUrl={p.onUrl} />
       </Section>
       <Section title="크기와 비율"><PhotoFrame project={p.project} onEdit={p.onEdit} /></Section>
       <Section title="색">

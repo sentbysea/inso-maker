@@ -9,6 +9,7 @@ export const PALETTE = [
 export const TEXT_DEFAULT: TextAttrs = { font: 'gulim', size: 15, color: '#191919', spacing: 0, lineHeight: 1.6, align: 'left' }
 
 export const PHOTO_DEFAULT: PhotoEdit = {
+  cropX: 0, cropY: 0, cropW: 1, cropH: 1,
   fit: 'original', frameH: 240, zoom: 1, panX: 0, panY: 0, scaleX: 100, scaleY: 100, lock: true,
   brightness: 0, contrast: 0, saturation: 0, temperature: 0, blur: 0, sharpen: 0, lowres: 100, jpeg: 100,
 }
@@ -71,6 +72,8 @@ export function normalize(raw: Partial<Project>): Project {
   layout.outWidth = layout.outWidth ? clamp(Math.round(layout.outWidth), 40, 2400) : 0
   const edit = merge(d.edit, raw.edit)
   edit.frameH = clamp(Math.round(edit.frameH), 20, 2400)
+  edit.cropW = clamp(edit.cropW, 0.005, 1); edit.cropH = clamp(edit.cropH, 0.005, 1)
+  edit.cropX = clamp(edit.cropX, 0, 1 - edit.cropW); edit.cropY = clamp(edit.cropY, 0, 1 - edit.cropH)
   const m = merge(d, raw)
   return { ...m, photo: raw.photo instanceof Blob ? raw.photo : null, weather: w, layout, edit }
 }

@@ -6,6 +6,7 @@ import { exportBackup, importBackup } from './backup.ts'
 import { deleteFont, lastProject, listFonts, saveFont, saveProject, setLast } from './db.ts'
 import { fontFromFile, registerFont, unregisterFont } from './fonts.ts'
 import { newProject, PHOTO_DEFAULT } from './model.ts'
+import { Crop } from './panels/Crop.tsx'
 import { LayoutPanel } from './panels/LayoutPanel.tsx'
 import { PhotoPanel } from './panels/PhotoPanel.tsx'
 import { TextPanel } from './panels/TextPanel.tsx'
@@ -14,10 +15,13 @@ import { Works } from './panels/Works.tsx'
 import type { Geometry } from './render/layout.ts'
 import { decodePhoto, encode, render, toCanvas } from './render/pipeline.ts'
 import { Stage, type Which } from './Stage.tsx'
+import { fetchImage, toImageUrl } from './remote.ts'
 import type { Layout, PhotoEdit, Project } from './types.ts'
 
 type Tab = 'photo' | 'text' | 'weather' | 'layout'
 const TABS: [Tab, string][] = [['photo', '사진'], ['text', '글자'], ['weather', '사이버 풍화'], ['layout', '레이아웃']]
+/** 폰에서는 공유 창을 거쳐야 사진첩에 바로 넣을 수 있다. */
+const CAN_SHARE = matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })
 const FONT_RE = /\.(ttf|otf|woff2?)$/i
 
 function saveAs(b: Blob, name: string) {
@@ -64,6 +68,7 @@ function Editor({ initial }: { initial: Project }) {
   const [geom, setGeom] = useState<Geometry | null>(null)
   const [busy, setBusy] = useState(false)
   const [menu, setMenu] = useState<'save' | 'down' | null>(null)
+  const [cropping, setCropping] = useState(false)
   const [works, setWorks] = useState(false)
   const [msg, setMsg] = useState('')
   const [saved, setSaved] = useState(true)
@@ -180,11 +185,25 @@ function Editor({ initial }: { initial: Project }) {
   const setPhoto = useCallback(async (f: Blob) => {
     try {
       const c = await decodePhoto(f)
-      change((p) => ({ photo: f, photoW: c.width, photoH: c.height, edit: { ...p.edit, fit: 'original', zoom: 1, panX: 0, panY: 0, scaleX: 100, scaleY: 100 } }))
+      change((p) => ({ photo: f, photoW: c.width, photoH: c.height, edit: { ...p.edit, cropX: 0, cropY: 0, cropW: 1, cropH: 1, fit: 'original', zoom: 1, panX: 0, panY: 0, scaleX: 100, scaleY: 100 } }))
+      return true
     } catch {
       say('이 사진은 열 수 없습니다. JPG, PNG, GIF, WEBP로 바꿔서 넣어 주세요.')
+      return false
     }
   }, [change, say])
+  const setPhotoUrl = useCallback(async (text: string) => {
+    const u = toImageUrl(text)
+    if (!u) { say('이미지 주소가 아니에요.'); return false }
+    const id = latest.current.id
+    let b: Blob
+    try { b = await fetchImage(u) } catch {
+      say('이 주소에서 사진을 받지 못했습니다. 이미지를 복사해서 붙여넣어 보세요.')
+      return false
+    }
+    // 받는 사이 다른 작업을 열었으면 넣지 않는다.
+    return latest.current.id === id && setPhoto(b)
+  }, [say, setPhoto])
   const addFonts = useCallback(async (files: File[]) => {
     for (const f of files) {
       try {
@@ -209,7 +228,9 @@ function Editor({ initial }: { initial: Project }) {
     const paste = (e: ClipboardEvent) => {
       const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'))
       const typing = (e.target as HTMLElement).closest?.('input, .ProseMirror')
-      if (!f || (typing && e.clipboardData?.getData('text/plain'))) return
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      if (!f && !typing && toImageUrl(text) && /^https?:/i.test(text.trim())) { e.preventDefault(); void setPhotoUrl(text); return }
+      if (!f || (typing && text)) return
       e.preventDefault(); e.stopPropagation()
       void setPhoto(f)
     }
@@ -227,7 +248,7 @@ function Editor({ initial }: { initial: Project }) {
       document.removeEventListener('dragover', over, true)
       document.removeEventListener('drop', drop, true)
     }
-  }, [setPhoto, takeFiles])
+  }, [setPhoto, setPhotoUrl, takeFiles])
 
   // ── 내보내기 ──
   const fileName = (project.name.replace(/[\\/:*?"<>|]/g, '').trim() || 'inso').slice(0, 60)
@@ -242,6 +263,13 @@ function Editor({ initial }: { initial: Project }) {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': render(latest.current).then((i) => encode(i, 'image/png')) })])
       say('이미지를 복사했습니다.')
     } catch { say('이 브라우저에서는 이미지 복사가 막혀 있습니다. PNG로 내려받아 주세요.') }
+  }
+  const share = async () => {
+    setMenu(null)
+    try {
+      const b = await encode(await render(latest.current), 'image/jpeg')
+      await navigator.share({ files: [new File([b], fileName + '.jpg', { type: 'image/jpeg' })] })
+    } catch (e) { if ((e as Error).name !== 'AbortError') say('공유하지 못했습니다. JPG로 저장해 주세요.') }
   }
   const saveNow = async () => { setMenu(null); dirty.current = true; if (await flush()) say('이 브라우저에 저장했습니다.') }
   const backup = async () => { setMenu(null); saveAs(await exportBackup(latest.current), fileName + '.inso') }
@@ -269,11 +297,13 @@ function Editor({ initial }: { initial: Project }) {
               <button onClick={() => download('image/jpeg')}>JPG 저장</button>
               <button onClick={() => download('image/png')}>PNG 저장</button>
               <button onClick={copy}>이미지 복사</button>
+              {CAN_SHARE && <button onClick={share}>공유 · 사진첩에 저장</button>}
             </div>
           )}
         </div>
       </header>
 
+      <div className="book">
       <Stage
         key={project.id} project={project} img={img} geom={geom} busy={busy} editing={editing}
         onEditing={(w) => { setEditing(w); setWhich(w); setTab('text') }} onExit={exit} onView={setView} onSelect={tick}
@@ -282,10 +312,10 @@ function Editor({ initial }: { initial: Project }) {
 
       <aside>
         <nav role="tablist">
-          {TABS.map(([t, l]) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{l}</button>)}
+          {TABS.map(([t, l]) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); window.scrollTo(0, 0) }}>{l}</button>)}
         </nav>
         <div className="panel" role="tabpanel">
-          {tab === 'photo' && <PhotoPanel project={project} onEdit={setEdit} onPick={pick} onRemove={() => change(() => ({ photo: null, photoW: 0, photoH: 0, edit: PHOTO_DEFAULT }))} />}
+          {tab === 'photo' && <PhotoPanel project={project} onEdit={setEdit} onPick={pick} onUrl={setPhotoUrl} onCrop={() => setCropping(true)} onRemove={() => change(() => ({ photo: null, photoW: 0, photoH: 0, edit: PHOTO_DEFAULT }))} />}
           {tab === 'text' && (
             <TextPanel
               project={project} which={which} editing={editing === which} view={views.current[which]}
@@ -300,7 +330,9 @@ function Editor({ initial }: { initial: Project }) {
           {tab === 'layout' && <LayoutPanel project={project} textH={geom ? geom.totalH - geom.bodyY + layout.padT : 200} onLayout={setLayout} onEdit={setEdit} />}
         </div>
       </aside>
+      </div>
 
+      {cropping && project.photo && <Crop project={project} onApply={setEdit} onClose={() => setCropping(false)} />}
       {works && (
         <Works
           currentId={project.id} onClose={() => setWorks(false)} onOpen={(p) => void open(p)} onFile={() => fileInput.current!.click()}

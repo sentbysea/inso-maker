@@ -72,7 +72,10 @@ const has = (a, hex, tol = 6) => {
   return n
 }
 const tab = (p, t) => p.click(`nav button:text-is("${t}")`)
-const preset = async (p, n) => { await tab(p, '사이버 풍화'); await p.click(`.presets button:text-is("${n}")`); await settle(p) }
+const preset = async (p, n) => {
+  await tab(p, '사이버 풍화')
+  if (!(await p.locator('.advanced').evaluate((d) => d.open))) await p.click('.advanced summary')
+  await p.click(`.presets button:text-is("${n}")`); await settle(p) }
 const lines = (p, i = 0) => p.evaluate((i) => [...document.querySelectorAll('.ProseMirror')[i].children].map((e) => e.textContent), i)
 const paste = (p, text) => p.evaluate((t) => {
   const dt = new DataTransfer(); dt.setData('text/plain', t); dt.setData('text/html', '<b>' + t + '</b>')
@@ -119,13 +122,12 @@ const groups = {
     const colored = await p.evaluate(() => [...document.querySelectorAll('.ProseMirror span[data-ink]')].map((s) => s.textContent).join(''))
     ok('일부 글자에만 색', colored.length > 0 && colored.length < 6, colored)
     await p.locator('.ProseMirror p').nth(3).click({ position: { x: 20, y: 10 } })
-    await p.click('.btns button:text-is("줄")')
     const hex = p.getByLabel('글자색 HEX 코드')
     await hex.fill('#00aa55')
     await p.click('button:text-is("결과 보기")')
     await settle(p)
     const a = await pixels(p)
-    ok('색상 코드가 고른 줄에만 들어간다', await p.evaluate(() => [...document.querySelectorAll('.ProseMirror p')].filter((e) => e.innerHTML.includes('0, 170, 85')).length === 1))
+    ok('색상 코드가 커서가 있는 줄에만 들어간다', await p.evaluate(() => [...document.querySelectorAll('.ProseMirror p')].filter((e) => e.innerHTML.includes('0, 170, 85')).length === 1))
     ok('색이 최종 픽셀에 나온다', has(a, '#923C70') > 5 && has(a, '#00aa55') > 20 && has(a, '#191919') > 50, [has(a, '#923C70'), has(a, '#00aa55')].join())
     ok('편집을 마치면 전체 적용', (await p.textContent('[data-testid=target]')).includes('전체'))
 
@@ -184,7 +186,7 @@ const groups = {
     await tab(p, '사진')
     await p.click('button:text-is("납작하게")'); await settle(p)
     ok('납작하게 왜곡', (await p.evaluate(() => document.querySelector('.photo').style.height)) === '182px')
-    await p.click('button:text-is("자르기")')
+    await p.click('button:text-is("칸 채우기")')
     await setNum(p, '확대 숫자', 2)
     const b0 = await pixels(p), bx = await p.locator('.photo').boundingBox()
     await p.mouse.move(bx.x + 200, bx.y + 80); await p.mouse.down(); await p.mouse.move(bx.x + 120, bx.y + 60, { steps: 4 }); await p.mouse.up(); await settle(p)
@@ -215,11 +217,45 @@ const groups = {
     clean(p, '사진')
   },
 
+  async 자르기() {
+    for (const phone of [false, true]) {
+      const n = phone ? '폰 ' : ''
+      const p = await open(phone ? { viewport: { width: 375, height: 720 }, isMobile: true, hasTouch: true } : {})
+      await preset(p, '원본'); await addPhoto(p)
+      const a = await pixels(p), h = () => p.evaluate(() => document.querySelector('.photo').style.height)
+      await tab(p, '사진'); await p.click('.panel button:text-is("자르기")')
+      await p.waitForTimeout(200)
+      const b = await p.locator('.croparea').boundingBox()
+      ok(n + '자르기 창이 화면 안에 든다', await p.evaluate(() => { const d = document.querySelector('.cropdlg'), r = d.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && d.scrollHeight <= d.clientHeight + 1 }))
+      if (process.env.SHOT && phone) await p.screenshot({ path: path.join(process.env.SHOT, 'crop.png') })
+      const pull = async (x0, y0, x1, y1) => { await p.mouse.move(b.x + b.width * x0, b.y + b.height * y0); await p.mouse.down(); await p.mouse.move(b.x + b.width * x1, b.y + b.height * y1, { steps: 5 }); await p.mouse.up() }
+      await pull(0.998, 0.998, 0.5, 0.998 - 0.002) // 오른쪽 아래 모서리를 왼쪽으로: 폭 절반
+      await p.click('.cropdlg footer .main'); await settle(p)
+      ok(n + '모서리를 끌어 자르면 비율이 바뀐다', Math.abs(parseInt(await h()) - 507) <= 8, await h())
+      const c = await pixels(p)
+      const mid = (r, y) => r.d.subarray((y * r.w + 379) * 4, (y * r.w + 379) * 4 + 3)
+      ok(n + '잘린 오른쪽은 결과에 없다', mid(c, 5)[0] > mid(a, 5)[0] + 15, [mid(c, 5)[0], mid(a, 5)[0]].join())
+      await p.click('.panel button:text-is("자르기")'); await p.click('.cropdlg button:text-is("1:1")'); await p.click('.cropdlg footer .main'); await settle(p)
+      ok(n + '비율 고정 1:1', (await h()) === '380px', await h())
+      await p.click('.panel button:text-is("자르기")'); await p.click('.cropdlg button:text-is("전체로")'); await p.click('.cropdlg footer .main'); await settle(p)
+      ok(n + '전체로 되돌리면 원본과 똑같다', diff(a, await pixels(p)).max === 0)
+      clean(p, n + '자르기')
+    }
+  },
+
   async 풍화() {
     const p = await open()
+    const a = await p.locator('aside').boundingBox(), st = await p.locator('.stage').boundingBox()
+    ok('설정은 왼쪽, 결과물은 오른쪽', a.x + a.width <= st.x)
+    await tab(p, '사이버 풍화')
+    ok('고급 설정은 접혀 있다', !(await p.getByLabel('내부 해상도 숫자').isVisible()))
     await addPhoto(p)
     await preset(p, '원본')
     const o = await pixels(p), ph = 253
+    for (const [n, v] of [['20년간 인터넷을 떠돈 짤', '25'], ['심각한 사이버 풍화', '35']]) {
+      await preset(p, n)
+      ok(`${n}: 강도 ${v}에서 시작`, (await p.getByLabel('강도 숫자', { exact: true }).last().inputValue()) === v)
+    }
     await preset(p, '출처 불명 저화질 짤')
     const w = await pixels(p)
     ok('전체 적용: 사진과 글자 모두 변한다', diff(o, w, 0, ph).mean > 3 && diff(o, w, ph).mean > 3)
@@ -316,6 +352,30 @@ const groups = {
     clean(p, '저장')
   },
 
+  async 주소() {
+    const p = await open()
+    const body = await makePhoto(p, 200, 200), asked = []
+    const cors = { 'access-control-allow-origin': '*' }
+    await p.context().route(/example\.com|wsrv\.nl/, (r) => {
+      const u = r.request().url(); asked.push(u)
+      if (u.includes('//ok.example.com') || (u.includes('wsrv.nl') && !u.includes('none'))) return r.fulfill({ body, contentType: 'image/jpeg', headers: cors })
+      return u.includes('wsrv') ? r.fulfill({ status: 404, headers: cors }) : r.abort()
+    })
+    await tab(p, '사진')
+    const put = async (u) => { asked.length = 0; await p.fill('[aria-label="이미지 주소"]', u); await p.click('.url button'); await p.waitForSelector('.url button:text-is("넣기")'); await settle(p) }
+    const h = () => p.evaluate(() => document.querySelector('.photo')?.style.height)
+    await put('https://ok.example.com/a.jpg')
+    ok('이미지 주소: 직접 받으면 중계를 쓰지 않는다', (await h()) === '380px' && asked.length === 1, asked.join())
+    await p.click('button:text-is("사진 빼기")'); await settle(p)
+    await put('https://blocked.example.com/a.jpg')
+    ok('이미지 주소: 막힌 곳은 중계로 받는다', (await h()) === '380px' && asked.at(-1) === 'https://wsrv.nl/?url=' + encodeURIComponent('https://blocked.example.com/a.jpg'), asked.join())
+    await p.click('button:text-is("사진 빼기")'); await settle(p)
+    await put('https://none.example.com/a.jpg')
+    ok('이미지 주소: 못 받으면 알려 준다', (await p.textContent('.toast')).includes('받지 못했습니다') && !(await h()))
+    await put('그냥 글자')
+    ok('이미지 주소가 아니면 요청하지 않는다', asked.length === 0)
+  },
+
   async 모바일() {
     const p = await open({ viewport: { width: 375, height: 720 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
     await addPhoto(p)
@@ -323,10 +383,25 @@ const groups = {
     const s = await p.locator('.stage').boundingBox(), n = await p.locator('nav').boundingBox()
     ok('위는 결과물, 아래는 탭', s.y < n.y && s.height > 250)
     for (const t of ['사진', '사이버 풍화', '레이아웃', '글자']) { await p.tap(`nav button:text-is("${t}")`); ok(`${t} 탭 폭`, await p.evaluate(() => { const e = document.querySelector('.panel'); return e.scrollWidth <= e.clientWidth })) }
+    const w0 = (await p.locator('.sheet').boundingBox()).width
+    if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'mobile0.png') })
     await p.locator('.ProseMirror').first().tap()
     await p.keyboard.insertText('폰에서'); await settle(p)
     ok('폰에서 직접 편집', (await lines(p)).join().includes('폰에서'))
+    ok('편집할 때 폭에 맞춰 커진다', (await p.locator('.sheet').boundingBox()).width > w0 * 1.2)
+    const seen = () => p.evaluate(() => { const r = getSelection().getRangeAt(0).getBoundingClientRect(), b = document.querySelector('.scroll').getBoundingClientRect(); return r.height > 0 && r.top >= b.top && r.bottom <= b.bottom })
+    ok('커서가 보이는 곳에 있다', await seen())
+    await p.keyboard.press('Control+End'); for (let i = 0; i < 12; i++) { await p.keyboard.press('Enter'); await p.keyboard.insertText('줄') }
+    await settle(p)
+    ok('길게 써도 커서를 따라간다', await seen())
     if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'mobile.png') })
+    await p.tap('button:text-is("결과 보기")')
+    await p.tap('nav button:text-is("레이아웃")')
+    await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(150)
+    const f = await p.evaluate(() => [scrollY, document.querySelector('.stage').getBoundingClientRect().top, document.querySelector('nav').getBoundingClientRect().top - document.querySelector('.stage').getBoundingClientRect().bottom])
+    ok('설정을 내려도 결과물과 탭은 고정', f[0] > 100 && f[1] === 48 && Math.abs(f[2]) < 1, f.join())
+    if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'mobile2.png') })
+    ok('누르는 버튼이 충분히 크다', await p.evaluate(() => [...document.querySelectorAll('.panel button, nav button, .top > button')].filter((b) => b.offsetHeight).every((b) => b.offsetHeight >= 36)))
     clean(p, '모바일')
   },
 }

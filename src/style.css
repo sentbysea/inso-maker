@@ -1,11 +1,11 @@
-/* 도구는 회색 바탕에 묻히고 가운데 짤만 보이게 한다. 결과물에는 이 파일의 .ink 규칙만 영향을 준다. */
-:root { --line: #c4c6c8; --bg: #e4e5e6; --face: #f5f5f5; --ink: #222; --dim: #666; --on: #2f4a6b; }
+/* 편집 화면은 미니홈피 다이어리처럼 꾸민다. 결과물에는 이 파일의 .ink 규칙만 영향을 준다. */
+:root { --line: #b4c5cd; --bg: #a9c6d3; --face: #fff; --ink: #333; --dim: #60717a; --on: #25799a; --pt: #e8581c; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { font: 13px/1.45 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+body { font: 12px/1.5 Dotum, '돋움', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
 button, input { font: inherit; color: inherit; }
-button { background: #fff; border: 1px solid var(--line); border-radius: 2px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
-button:hover { border-color: #888; }
+button { background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--on); }
 button:disabled { opacity: .35; cursor: default; }
 button[aria-pressed='true'], button.main { background: var(--on); border-color: var(--on); color: #fff; }
 :focus-visible { outline: 2px solid #5b87bd; outline-offset: 1px; }
@@ -13,7 +13,9 @@ input[type='text'], input[type='number'] { background: #fff; border: 1px solid v
 input[type='range'] { accent-color: var(--on); min-width: 0; margin: 0; }
 .fatal { padding: 40px; }
 
-.app { height: 100dvh; display: grid; grid-template: 45px minmax(0, 1fr) / minmax(0, 1fr) 348px; }
+.app { height: 100dvh; display: grid; grid-template: 45px minmax(0, 1fr) / 348px minmax(0, 1fr); }
+aside { grid-area: 2 / 1; }
+.stage { grid-area: 2 / 2; }
 .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--face); border-bottom: 1px solid var(--line); }
 .top .name { width: 220px; border-color: transparent; background: transparent; font-weight: 700; }
 .top .name:hover, .top .name:focus { border-color: var(--line); background: #fff; }
@@ -53,7 +55,7 @@ input[type='range'] { accent-color: var(--on); min-width: 0; margin: 0; }
 .ink ::selection, .ink::selection { background: #b9d2f0; }
 .ink:not(:focus) .picked { background: #d5dfeb; }
 
-aside { min-height: 0; display: flex; flex-direction: column; background: var(--face); border-left: 1px solid var(--line); }
+aside { min-height: 0; display: flex; flex-direction: column; background: var(--face); border-right: 1px solid var(--line); }
 nav { display: grid; grid-template-columns: 1fr 1fr 1.35fr 1.1fr; border-bottom: 1px solid var(--line); }
 nav button { border: 0; border-radius: 0; background: transparent; padding: 11px 2px; color: var(--dim); }
 nav button[aria-selected='true'] { background: #fff; color: #000; font-weight: 700; box-shadow: inset 0 -2px var(--on); }
@@ -63,7 +65,9 @@ section h2 { font-size: 13px; margin: 0 0 8px; display: flex; align-items: cente
 .side { margin-left: auto; display: flex; gap: 4px; }
 .side button { padding: 1px 9px; font-size: 15px; }
 .note { color: var(--dim); font-size: 12px; margin: 6px 0; word-break: keep-all; }
-.target { margin: 0 0 8px; color: var(--on); }
+.target { margin: 0; color: var(--dim); font-size: 12px; word-break: keep-all; }
+.advanced > summary { padding: 12px 0; color: var(--dim); font-size: 12px; cursor: pointer; }
+.advanced section:first-of-type { padding-top: 2px; }
 .row { display: grid; align-items: center; }
 .slider { grid-template-columns: 104px minmax(40px, 1fr) 54px 24px; gap: 6px; min-height: 30px; }
 .slider .lab { font-size: 12px; word-break: keep-all; line-height: 1.2; }
@@ -118,16 +122,96 @@ dialog h1 { font-size: 14px; margin: 0 auto 0 0; }
 .toast { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); background: #222; color: #fff; padding: 8px 14px; z-index: 50; max-width: 90vw; }
 .toast:empty { display: none; }
 
+
+/* ── 미니홈피 ── */
+body { background: var(--bg) radial-gradient(#ffffff59 1.5px, transparent 1.6px) 0 0 / 12px 12px; }
+.top { background: none; border: 0; padding: 0 4px; }
+.top .name { font-size: 14px; color: #174f66; }
+.top .state { color: #2c5566; }
+.top .main { background: var(--pt); border-color: #c4430d; }
+h2 { color: #1d6b8a; border-bottom: 1px dotted var(--line); padding-bottom: 5px; }
+h2::before { content: ''; width: 5px; height: 5px; background: var(--pt); margin-right: 6px; }
+section { border-bottom: 0; padding: 10px 0 4px; }
+section h2 { font-size: 12px; }
+.master input[type='range'] { accent-color: var(--pt); }
+.target, .note, .slider .lab { font-size: 12px; }
+.scroll { background: #edf3f5; }
+.drop { background: #dde8ec; border-color: #7fa0ae; }
+.zoombar { border-top: 1px dotted var(--line); }
+.pop button:hover, .fontrow button[aria-selected='true'], .works li.now { background: #e3f0f5; }
+dialog { border: 1px solid #7295a3; border-radius: 8px; }
+dialog header { background: #e3eef2; }
+.toast { background: #174f66; border-radius: 3px; }
+nav button[aria-selected='true'] { box-shadow: none; }
+
+@media (min-width: 801px) {
+  .app { grid-template: 40px minmax(0, 1fr) / minmax(0, 1fr); padding: 6px 18px 18px; }
+  .book { position: relative; min-height: 0; margin-left: 78px; display: grid; grid-template: minmax(0, 1fr) / 326px minmax(0, 1fr); gap: 16px; padding: 14px;
+    background: #d5e2e8; border: 1px solid #7295a3; border-radius: 10px; }
+  .book::before { content: ''; position: absolute; inset: 5px; border: 1px dashed #fff; border-radius: 7px; pointer-events: none; }
+  aside { grid-area: 1 / 1; border: 1px solid #94afba; border-radius: 7px; }
+  .stage { grid-area: 1 / 2; position: relative; background: #fff; border: 1px solid #94afba; border-radius: 7px; }
+  .scroll { margin: 8px 8px 0 14px; border: 1px solid #d6e2e7; }
+  .zoombar { border: 0; background: none; padding: 6px 10px; }
+  .stage::before, .stage::after { content: ''; position: absolute; z-index: 5; left: -29px; width: 40px; height: 80px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Ccircle cx='6' cy='10' r='4' fill='%2394afba'/%3E%3Ccircle cx='34' cy='10' r='4' fill='%2394afba'/%3E%3Crect x='5' y='6.5' width='30' height='7' rx='3.5' fill='%23f7f9fa' stroke='%23748b95'/%3E%3Cpath d='M9 11.5h22' stroke='%23b9c7cd' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 40px 20px repeat-y; }
+  .stage::before { top: 38px; }
+  .stage::after { bottom: 38px; }
+  nav { position: absolute; left: -79px; top: 26px; width: 80px; display: grid; grid-template-columns: 1fr; gap: 3px; border: 0; }
+  nav button { background: var(--on); color: #fff; border: 1px solid #1a5f7b; border-right-color: #7295a3; border-radius: 6px 0 0 6px; padding: 9px 4px; }
+  nav button:hover { background: #1d6b8a; }
+  nav button[aria-selected='true'] { background: #d5e2e8; color: #174f66; border-color: #7295a3; border-right-color: #d5e2e8; }
+}
+.url { display: flex; gap: 5px; margin: 8px 0 0; }
+.url input { flex: 1; }
+
+.cropdlg { width: min(640px, calc(100vw - 16px)); max-height: 96dvh; }
+.cropdlg small { color: var(--dim); }
+.croparea { position: relative; margin: 14px auto; overflow: hidden; touch-action: none; user-select: none; }
+.croparea canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cropbox { position: absolute; box-shadow: 0 0 0 9999px #0009; outline: 1px solid #fff; cursor: move; touch-action: none; }
+.cropbox i { position: absolute; width: 34px; height: 34px; margin: -17px; touch-action: none; }
+.cropbox i::after { content: ''; position: absolute; inset: 11px; background: #fff; border: 1px solid var(--on); }
+.cropdlg .seg { margin: 0 14px; }
+.cropdlg footer { display: flex; gap: 6px; padding: 12px 14px; }
+.cropdlg footer span { flex: 1; }
+.cropdlg button { min-height: 34px; }
+
+/* 폰: 결과물과 탭은 위에 고정하고 설정만 페이지째 스크롤한다. */
 @media (max-width: 800px) {
-  .app { grid-template: 45px minmax(0, 46fr) minmax(0, 54fr) / minmax(0, 1fr); }
-  .top { padding: 0 6px; gap: 4px; }
+  html, body, #root { height: auto; }
+  body { overflow: visible; font-size: 13px; background-attachment: fixed; -webkit-tap-highlight-color: transparent; }
+  .app { --stage: max(250px, 46svh); display: block; height: auto; }
+  .top { position: sticky; top: 0; z-index: 30; height: 48px; gap: 4px; padding: 0 max(8px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); background: var(--bg); }
   .top .name { flex: 1; width: 0; }
   .top .state { display: none; }
-  .top button { padding: 6px 8px; }
-  aside { border-left: 0; border-top: 1px solid var(--line); }
-  .slider { min-height: 38px; }
-  input[type='text'], input[type='number'] { font-size: 16px; }
-  .swatches > button { width: 32px; height: 32px; }
-  .hex input[type='color'] { height: 32px; width: 36px; }
-  .hex input[type='text'] { width: 92px; }
+  .top button { padding: 0 9px; min-height: 36px; }
+  .pop button { min-height: 44px; }
+  .stage { position: sticky; top: 48px; z-index: 10; height: var(--stage); background: var(--face); }
+  .scroll { padding: 8px; overscroll-behavior: contain; }
+  .drop { font-size: 14px; }
+  .zoombar { padding: 4px 8px; min-height: 40px; }
+  .zoombar .wide { display: none; }
+  .zoombar button { min-height: 32px; padding: 0 12px; }
+  aside { display: block; border: 0; min-height: calc(100svh - 48px); }
+  nav { position: sticky; top: calc(48px + var(--stage)); z-index: 10; background: var(--on); border: 0; padding-top: 4px; }
+  nav button { color: #fff; min-height: 42px; }
+  nav button[aria-selected='true'] { color: #174f66; border-radius: 6px 6px 0 0; }
+  .panel { overflow: visible; padding: 4px 16px calc(32px + env(safe-area-inset-bottom)); }
+  section h2 { font-size: 14px; }
+  .target, .note, .slider .lab, .advanced > summary { font-size: 13px; }
+  .panel button { min-height: 38px; }
+  .slider { min-height: 44px; grid-template-columns: 96px minmax(40px, 1fr) 54px 30px; }
+  .master .slider { grid-template-columns: 36px 1fr 54px; }
+  input[type='range'] { height: 36px; touch-action: pan-y; }
+  input[type='text'], input[type='number'] { font-size: 16px; min-height: 38px; }
+  .check { min-height: 40px; }
+  .check input { width: 20px; height: 20px; }
+  .swatches { gap: 7px; }
+  .swatches > button { width: 38px; min-height: 38px; }
+  .hex input[type='color'] { height: 38px; width: 44px; }
+  .hex input[type='text'] { width: 96px; }
+  .fonts { max-height: none; }
+  .works li button { min-height: 38px; }
+  .toast { bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; }
 }

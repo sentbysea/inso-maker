@@ -1,8 +1,8 @@
 import type { EditorView } from 'prosemirror-view'
 import { useEffect, useRef, useState } from 'react'
-import { InkEditor } from './text/InkEditor.tsx'
+import { InkEditor, revealCaret } from './text/InkEditor.tsx'
 import { clamp } from './model.ts'
-import { photoRect, type Geometry } from './render/layout.ts'
+import { cropSize, photoRect, type Geometry } from './render/layout.ts'
 import type { DocJSON, PhotoEdit, Project } from './types.ts'
 
 export type Which = 'body' | 'source'
@@ -45,12 +45,17 @@ export function Stage(p: Props) {
   const outW = L.outWidth || L.width
   const totalH = geom ? geom.totalH * (L.width / geom.width) : 200
   const outH = (totalH * outW) / L.width + (project.photo ? 0 : 90)
-  const fit = size.w ? clamp(Math.min((size.w - 24) / outW, (size.h - 24) / outH), 0.1, 1.6) : 1
+  // 폰에서는 대사를 누르면 폭에 맞춰 키워 글자를 알아보기 쉽게 한다.
+  const byWidth = !!p.editing && size.w < 520
+  const pad = size.w < 520 ? 16 : 24
+  const fit = size.w ? clamp(byWidth ? (size.w - pad) / outW : Math.min((size.w - pad) / outW, (size.h - pad) / outH), 0.1, 1.6) : 1
   const z = zoom === 'fit' ? fit : zoom
   const k = (z * outW) / L.width // 배치 좌표 → 화면
   const step = (d: number) => setZoom(clamp(Math.round((z + d) * 100) / 100, 0.1, 6))
   // 정수 배율에서는 픽셀을 흐리지 않고 그대로 보여 준다.
   const crisp = Number.isInteger(z * devicePixelRatio)
+
+  useEffect(() => { if (p.editing) revealCaret() }, [p.editing, k, size.h])
 
   const zoomRef = useRef(step)
   useEffect(() => { zoomRef.current = step })
@@ -69,7 +74,8 @@ export function Stage(p: Props) {
     if (project.edit.fit !== 'crop' || !geom) return
     const el = e.currentTarget
     el.setPointerCapture(e.pointerId)
-    const r = photoRect(project.photoW, project.photoH, L.width, geom.photoH, project.edit)
+    const cropped = cropSize(project)
+    const r = photoRect(cropped.w, cropped.h, L.width, geom.photoH, project.edit)
     const { clientX: x0, clientY: y0 } = e
     const { panX, panY } = project.edit
     const move = (m: PointerEvent) => {
@@ -121,9 +127,9 @@ export function Stage(p: Props) {
       <div className="zoombar">
         <span className="px">{img ? `${img.width} × ${img.height}px` : ''}{p.busy ? ' · 굽는 중' : ''}</span>
         {p.editing && <button className="done" onClick={p.onExit}>결과 보기</button>}
-        <button aria-label="축소" onClick={() => step(-0.1)}>−</button>
-        <output>{Math.round(z * 100)}%</output>
-        <button aria-label="확대" onClick={() => step(0.1)}>+</button>
+        <button className="wide" aria-label="축소" onClick={() => step(-0.1)}>−</button>
+        <output className="wide">{Math.round(z * 100)}%</output>
+        <button className="wide" aria-label="확대" onClick={() => step(0.1)}>+</button>
         <button aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>맞춤</button>
         <button aria-pressed={zoom === 1} onClick={() => setZoom(1)}>100%</button>
       </div>
