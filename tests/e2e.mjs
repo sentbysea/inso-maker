@@ -252,11 +252,12 @@ const groups = {
     await addPhoto(p)
     await preset(p, '원본')
     const o = await pixels(p), ph = 253
-    for (const [n, v] of [['20년간 인터넷을 떠돈 짤', '25'], ['심각한 사이버 풍화', '35']]) {
+    for (const [n, v] of [['다음 카페 스크랩', '22'], ['네이버 블로그 재업로드', '23'], ['출처 불명 저화질 짤', '24'], ['20년간 인터넷을 떠돈 짤', '25'], ['심각한 사이버 풍화', '35']]) {
       await preset(p, n)
       ok(`${n}: 강도 ${v}에서 시작`, (await p.getByLabel('강도 숫자', { exact: true }).last().inputValue()) === v)
     }
     await preset(p, '출처 불명 저화질 짤')
+    await setNum(p, '강도 숫자', 66)
     const w = await pixels(p)
     ok('전체 적용: 사진과 글자 모두 변한다', diff(o, w, 0, ph).mean > 3 && diff(o, w, ph).mean > 3)
     ok('글자 원색이 그대로 남지 않는다(덧씌우기 아님)', has(w, '#191919', 2) < has(o, '#191919', 2) * 0.1, `${has(w, '#191919', 2)}/${has(o, '#191919', 2)}`)

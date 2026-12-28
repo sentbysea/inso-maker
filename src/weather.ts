@@ -42,9 +42,9 @@ export const PRESETS: { name: string; amount: number; start?: number; p: Partial
   { name: '원본', amount: 0, p: {} },
   { name: '2004년 디카', amount: 15, p: { jpegN: 1, jpegQ: 72, sharp: 22, noiseC: 14, noiseP: 8, lift: 6, magenta: 6, sat: 5 } },
   { name: '싸이월드 저장본', amount: 28, p: { res: 88, jpegN: 3, jpegQ: 62, drift: 15, bleed: 12, sat: 8, magenta: 12, lift: 10, sharp: 12, mosquito: 8 } },
-  { name: '다음 카페 스크랩', amount: 40, p: { res: 80, jpegN: 6, jpegQ: 50, drift: 30, bleed: 20, sat: 14, yellow: 18, lift: 14, dull: 12, sharp: 22, mosquito: 16, block: 10 } },
-  { name: '네이버 블로그 재업로드', amount: 52, p: { res: 72, smear: 10, jpegN: 9, jpegQ: 44, drift: 40, bleed: 28, sat: 16, green: 22, lift: 16, dull: 10, sharp: 38, mosquito: 22, block: 15 } },
-  { name: '출처 불명 저화질 짤', amount: 66, p: { res: 72, stair: 25, smear: 4, jpegN: 10, jpegQ: 38, drift: 45, bleed: 34, sat: 24, green: 18, yellow: 14, lift: 22, dull: 18, shift: 10, noiseC: 14, noiseP: 10, sharp: 42, mosquito: 32, block: 26 } },
+  { name: '다음 카페 스크랩', amount: 40, start: 22, p: { res: 80, jpegN: 6, jpegQ: 50, drift: 30, bleed: 20, sat: 14, yellow: 18, lift: 14, dull: 12, sharp: 22, mosquito: 16, block: 10 } },
+  { name: '네이버 블로그 재업로드', amount: 52, start: 23, p: { res: 72, smear: 10, jpegN: 9, jpegQ: 44, drift: 40, bleed: 28, sat: 16, green: 22, lift: 16, dull: 10, sharp: 38, mosquito: 22, block: 15 } },
+  { name: '출처 불명 저화질 짤', amount: 66, start: 24, p: { res: 72, stair: 25, smear: 4, jpegN: 10, jpegQ: 38, drift: 45, bleed: 34, sat: 24, green: 18, yellow: 14, lift: 22, dull: 18, shift: 10, noiseC: 14, noiseP: 10, sharp: 42, mosquito: 32, block: 26 } },
   { name: '20년간 인터넷을 떠돈 짤', amount: 82, start: 25, p: { res: 66, stair: 28, smear: 6, jpegN: 20, jpegQ: 31, drift: 55, bleed: 42, sat: 32, green: 36, yellow: 12, lift: 32, dull: 26, shift: 15, noiseC: 20, noiseP: 16, sharp: 52, mosquito: 42, block: 36 } },
   { name: '심각한 사이버 풍화', amount: 100, start: 35, p: SEVERE },
 ]
