@@ -30,7 +30,6 @@ npm test          # 빌드한 뒤 실행. 설치된 크롬으로 주요 기능 �
 
 `dist/`만 올리면 되고, 상대 경로로 빌드해서 하위 경로에서도 동작한다.
 
-- Vercel: `npx vercel --prod`
 - GitHub Pages: 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꾸면 `main`에 푸시할 때마다 `.github/workflows/pages.yml`이 `https://계정.github.io/inso-maker/`로 배포한다.
 
 ## 구조
