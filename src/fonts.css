@@ -1,0 +1,10 @@
+@import '@fontsource/nanum-pen-script/400.css';
+@font-face { font-family: 'Galmuri11'; src: url('./fonts/Galmuri11.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Galmuri14'; src: url('./fonts/Galmuri14.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'NeoDunggeunmo'; src: url('./fonts/neodgm.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'UhBee Rami'; src: url('./fonts/UhBeeRami.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'UhBee Jaeyoun'; src: url('./fonts/UhBeeJaeyoun.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'UhBee Yeonie'; src: url('./fonts/UhBeeYeonie.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'UhBee Soyun'; src: url('./fonts/UhBeeSoyun.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Baekmuk Gulim'; src: url('./fonts/Baekmuk-gulim.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Baekmuk Dotum'; src: url('./fonts/Baekmuk-dotum.woff2') format('woff2'); font-display: swap; }
